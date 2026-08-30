@@ -17,9 +17,11 @@ import { cn } from "./lib/utils";
  */
 export function RowContextMenu({
   thread,
+  onSettle,
   children,
 }: {
   thread: PluginSidebarThread;
+  onSettle?: () => void;
   children: ReactNode;
 }) {
   const actions = useSidebarThreadActions();
@@ -47,6 +49,7 @@ export function RowContextMenu({
             {thread.isPinned ? "Unpin" : "Pin"}
           </Item>
           <Separator />
+          {onSettle ? <Item onSelect={onSettle}>Settle</Item> : null}
           <Item onSelect={() => actions.archive(thread.id)}>Archive</Item>
           <Item destructive onSelect={() => actions.requestDelete(thread.id)}>
             Delete
