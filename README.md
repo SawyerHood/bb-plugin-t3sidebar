@@ -1,3 +1,5 @@
+> **Moved:** this plugin now lives in [sawyer-plugins](https://github.com/SawyerHood/sawyer-plugins/tree/main/plugins/t3sidebar). This repository is archived and no longer receives updates.
+
 # T3 Sidebar
 
 An inbox-style replacement for bb's sidebar thread list, and the reference
