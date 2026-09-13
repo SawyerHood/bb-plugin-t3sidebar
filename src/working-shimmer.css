@@ -1,0 +1,170 @@
+/* Sweep animations for actively working thread cards. Imported by app.tsx. */
+
+@keyframes t3-shimmer-beam {
+  0% {
+    transform: translateX(-130%);
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  86% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(130%);
+    opacity: 0;
+  }
+}
+
+@keyframes t3-shimmer-glow-flow {
+  from {
+    background-position: 200% center;
+  }
+  to {
+    background-position: 0% center;
+  }
+}
+
+@keyframes t3-shimmer-sweep {
+  from {
+    transform: translateX(-160%);
+  }
+  to {
+    transform: translateX(160%);
+  }
+}
+
+.t3-working-shimmer-layer {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Variant 1: a tight bright band — crisp center, soft shoulders. */
+.t3-working-shimmer-beam .t3-working-shimmer-layer {
+  width: 46%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    oklch(1 0 0 / 0.015) 18%,
+    oklch(1 0 0 / 0.06) 36%,
+    oklch(1 0 0 / 0.14) 50%,
+    oklch(1 0 0 / 0.06) 64%,
+    oklch(1 0 0 / 0.015) 82%,
+    transparent 100%
+  );
+  animation: t3-shimmer-beam 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+/* Variant 2: full-card gradient flow — always lit, peak travels continuously. */
+.t3-working-shimmer-glow .t3-working-shimmer-layer {
+  inset: 0;
+  width: auto;
+  filter: blur(12px);
+  will-change: background-position;
+  transform: none;
+  background: linear-gradient(
+    90deg,
+    oklch(1 0 0 / 0.035) 0%,
+    oklch(1 0 0 / 0.06) 18%,
+    oklch(1 0 0 / 0.1) 36%,
+    oklch(1 0 0 / 0.13) 50%,
+    oklch(1 0 0 / 0.1) 64%,
+    oklch(1 0 0 / 0.06) 82%,
+    oklch(1 0 0 / 0.035) 100%
+  );
+  background-size: 200% 100%;
+  animation: t3-shimmer-glow-flow 2.5s linear infinite;
+}
+
+/* Variant 3: stacked hard-edge bands — a multi-stripe sheen sweep. */
+.t3-working-shimmer-sheen-track {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 165%;
+  pointer-events: none;
+  will-change: transform;
+  animation: t3-shimmer-sweep 2.8s linear infinite;
+}
+
+.t3-working-shimmer-sheen-band {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.t3-working-shimmer-sheen-band-a {
+  background: linear-gradient(
+    102deg,
+    transparent 0%,
+    transparent 43%,
+    oklch(1 0 0 / 0.24) 43%,
+    oklch(1 0 0 / 0.24) 46.5%,
+    transparent 46.5%,
+    transparent 100%
+  );
+}
+
+.t3-working-shimmer-sheen-band-b {
+  background: linear-gradient(
+    102deg,
+    transparent 0%,
+    transparent 51%,
+    oklch(1 0 0 / 0.11) 51%,
+    oklch(1 0 0 / 0.11) 53%,
+    transparent 53%,
+    transparent 58%,
+    oklch(1 0 0 / 0.07) 58%,
+    oklch(1 0 0 / 0.07) 59.5%,
+    transparent 59.5%,
+    transparent 100%
+  );
+}
+
+.t3-working-shimmer-sheen-band-c {
+  opacity: 0.5;
+  background: linear-gradient(
+    102deg,
+    transparent 0%,
+    transparent 26%,
+    color-mix(in oklab, var(--sidebar-accent) 75%, white 24%) 26%,
+    color-mix(in oklab, var(--sidebar-accent) 75%, white 24%) 30%,
+    transparent 30%,
+    transparent 63%,
+    color-mix(in oklab, var(--sidebar-accent) 50%, white 14%) 63%,
+    color-mix(in oklab, var(--sidebar-accent) 50%, white 14%) 67%,
+    transparent 67%,
+    transparent 100%
+  );
+}
+
+.t3-working-shimmer-sheen-band-d {
+  background: linear-gradient(
+    102deg,
+    transparent 0%,
+    transparent 34%,
+    oklch(1 0 0 / 0.06) 34%,
+    oklch(1 0 0 / 0.06) 38%,
+    transparent 38%,
+    transparent 72%,
+    oklch(1 0 0 / 0.04) 72%,
+    oklch(1 0 0 / 0.04) 75%,
+    transparent 75%,
+    transparent 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t3-working-shimmer-beam .t3-working-shimmer-layer,
+  .t3-working-shimmer-glow .t3-working-shimmer-layer,
+  .t3-working-shimmer-sheen-track {
+    animation: none;
+    transform: none;
+    background-position: 50% center;
+    opacity: 0.35;
+  }
+}

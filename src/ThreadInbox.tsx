@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   experimental_useSidebarThreadActions as useSidebarThreadActions,
   experimental_useSidebarThreads as useSidebarThreads,
+  useSettings,
   type PluginSidebarThread,
   type PluginThreadListProps,
 } from "@get-bb/plugin-sdk/app";
@@ -16,7 +17,20 @@ import {
 } from "./components/Select";
 import { ThreadCard } from "./ThreadCard";
 import { SlimRow } from "./SlimRow";
-import { useLifecycle } from "./useLifecycle";
+import { useLifecycle, isWorking } from "./useLifecycle";
+import { useProjectColors } from "./useProjectColors";
+import {
+  parseWorkingShimmerVariant,
+  WORKING_SHIMMER_SETTING_KEY,
+} from "./working-shimmer";
+import {
+  CARD_DIVIDERS_SETTING_KEY,
+  parseBooleanSetting,
+  parseUnreadTitleWeight,
+  PROJECT_COLOR_STRIPES_SETTING_KEY,
+  UNREAD_TITLE_WEIGHT_SETTING_KEY,
+  UNREAD_TO_TOP_SETTING_KEY,
+} from "./appearance-settings";
 import { TRAILING_GLYPH_BOX_CLASS } from "./StatusSlot";
 import {
   filterByProject,
@@ -24,6 +38,7 @@ import {
   partitionPinned,
   searchThreadsByTitle,
   sortByCreatedAtDescending,
+  sortInboxThreads,
   visibleInboxThreads,
 } from "./inbox";
 
@@ -44,6 +59,26 @@ export function ThreadInbox({
   const { status, threads, projects } = useSidebarThreads();
   const actions = useSidebarThreadActions();
   const lifecycle = useLifecycle(threads);
+  const projectColors = useProjectColors();
+  const { values: settingsValues } = useSettings();
+  const workingShimmer = parseWorkingShimmerVariant(
+    settingsValues?.[WORKING_SHIMMER_SETTING_KEY],
+  );
+  const showCardDividers = parseBooleanSetting(
+    settingsValues?.[CARD_DIVIDERS_SETTING_KEY],
+    true,
+  );
+  const projectColorStripes = parseBooleanSetting(
+    settingsValues?.[PROJECT_COLOR_STRIPES_SETTING_KEY],
+    true,
+  );
+  const unreadTitleWeight = parseUnreadTitleWeight(
+    settingsValues?.[UNREAD_TITLE_WEIGHT_SETTING_KEY],
+  );
+  const unreadToTop = parseBooleanSetting(
+    settingsValues?.[UNREAD_TO_TOP_SETTING_KEY],
+    false,
+  );
   const [scope, setScope] = useState<string>(ALL_PROJECTS);
   // One clock for every card in a render, quantized to the minute so the
   // labels do not disagree and do not churn on unrelated re-renders.
@@ -87,9 +122,10 @@ export function ThreadInbox({
       else active.push(thread);
     }
     const split = partitionPinned(active);
+    const inboxSort = { unreadToTop };
     return {
-      pinned: sortByCreatedAtDescending(split.pinned),
-      inbox: sortByCreatedAtDescending(split.inbox),
+      pinned: sortInboxThreads(split.pinned, inboxSort),
+      inbox: sortInboxThreads(split.inbox, inboxSort),
       // Soonest wake first: "what comes back next" is the shelf's question.
       snoozed: [...onSnoozeShelf].sort(
         (left, right) =>
@@ -97,12 +133,34 @@ export function ThreadInbox({
       ),
       settled: sortByCreatedAtDescending(onSettledShelf),
     };
-  }, [lifecycle, scope, searchQuery, threads]);
+  }, [lifecycle, scope, searchQuery, threads, unreadToTop]);
 
   const scopeLabel =
     scope === ALL_PROJECTS
       ? "All projects"
       : (projectNameById.get(scope) ?? "All projects");
+  const showProjectAccent =
+    projectColorStripes && scope === ALL_PROJECTS;
+
+  const threadCardProps = (thread: PluginSidebarThread) => ({
+    thread,
+    projectName: projectNameById.get(thread.projectId) ?? null,
+    projectAccent: projectColors.accentFor(thread.projectId),
+    showProjectAccent,
+    hasCustomProjectColor: projectColors.hasCustomColor(thread.projectId),
+    onSetProjectColor: (hue: number) =>
+      projectColors.setColor(thread.projectId, hue),
+    onResetProjectColor: () => projectColors.resetColor(thread.projectId),
+    isWorking: isWorking(thread),
+    workingShimmer,
+    unreadTitleWeight,
+    isActive: thread.id === activeThreadId,
+    canPark: lifecycle.canPark(thread),
+    onNavigate,
+    onSettle: () => lifecycle.settle(thread.id),
+    onSnooze: (until: number) => lifecycle.snooze(thread.id, until),
+    now,
+  });
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -154,36 +212,19 @@ export function ThreadInbox({
         ) : (
           <>
             {pinned.length > 0 ? (
-              <Shelf label="Pinned">
+              <Shelf label="Pinned" showCardDividers={showCardDividers}>
                 {pinned.map((thread) => (
-                  <ThreadCard
-                    key={thread.id}
-                    thread={thread}
-                    projectName={projectNameById.get(thread.projectId) ?? null}
-                    isActive={thread.id === activeThreadId}
-                    canPark={lifecycle.canPark(thread)}
-                    onNavigate={onNavigate}
-                    onSettle={() => lifecycle.settle(thread.id)}
-                    onSnooze={(until) => lifecycle.snooze(thread.id, until)}
-                    now={now}
-                  />
+                  <ThreadCard key={thread.id} {...threadCardProps(thread)} />
                 ))}
               </Shelf>
             ) : null}
             {inbox.length > 0 ? (
-              <Shelf label={pinned.length > 0 ? "Inbox" : null}>
+              <Shelf
+                label={pinned.length > 0 ? "Inbox" : null}
+                showCardDividers={showCardDividers}
+              >
                 {inbox.map((thread) => (
-                  <ThreadCard
-                    key={thread.id}
-                    thread={thread}
-                    projectName={projectNameById.get(thread.projectId) ?? null}
-                    isActive={thread.id === activeThreadId}
-                    canPark={lifecycle.canPark(thread)}
-                    onNavigate={onNavigate}
-                    onSettle={() => lifecycle.settle(thread.id)}
-                    onSnooze={(until) => lifecycle.snooze(thread.id, until)}
-                    now={now}
-                  />
+                  <ThreadCard key={thread.id} {...threadCardProps(thread)} />
                 ))}
               </Shelf>
             ) : null}
@@ -193,6 +234,7 @@ export function ThreadInbox({
               expanded={showSnoozed}
               onToggle={() => setShowSnoozed((open) => !open)}
               shelf="snoozed"
+              showCardDividers={showCardDividers}
               activeThreadId={activeThreadId}
               lifecycle={lifecycle}
               onNavigate={onNavigate}
@@ -203,6 +245,7 @@ export function ThreadInbox({
               expanded={showSettled}
               onToggle={() => setShowSettled((open) => !open)}
               shelf="settled"
+              showCardDividers={showCardDividers}
               activeThreadId={activeThreadId}
               lifecycle={lifecycle}
               onNavigate={onNavigate}
@@ -225,6 +268,7 @@ function ParkedShelf({
   expanded,
   onToggle,
   shelf,
+  showCardDividers,
   activeThreadId,
   lifecycle,
   onNavigate,
@@ -234,6 +278,7 @@ function ParkedShelf({
   expanded: boolean;
   onToggle: () => void;
   shelf: "snoozed" | "settled";
+  showCardDividers: boolean;
   activeThreadId: string | null;
   lifecycle: ReturnType<typeof useLifecycle>;
   onNavigate: () => void;
@@ -265,7 +310,12 @@ function ParkedShelf({
         </span>
       </button>
       {expanded ? (
-        <ul className="flex flex-col gap-px">
+        <ul
+          className={cn(
+            "flex flex-col",
+            showCardDividers && "divide-y divide-sidebar-border/50",
+          )}
+        >
           {threads.map((thread) => (
             <SlimRow
               key={thread.id}
@@ -290,9 +340,11 @@ function ParkedShelf({
 
 function Shelf({
   label,
+  showCardDividers,
   children,
 }: {
   label: string | null;
+  showCardDividers: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -307,7 +359,14 @@ function Shelf({
           <span className="h-px flex-1 bg-sidebar-border" />
         </h2>
       ) : null}
-      <ul className="flex flex-col gap-px">{children}</ul>
+      <ul
+        className={cn(
+          "flex flex-col",
+          showCardDividers && "divide-y divide-sidebar-border/50",
+        )}
+      >
+        {children}
+      </ul>
     </section>
   );
 }
