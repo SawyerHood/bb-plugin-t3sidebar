@@ -49,7 +49,7 @@ export function ThreadCard({
   const { pullRequest } = useSidebarThreadPullRequest(thread.id);
 
   return (
-    <RowContextMenu thread={thread}>
+    <RowContextMenu thread={thread} onSettle={canPark ? onSettle : undefined}>
       <li className="list-none">
         <div
           className={cn(

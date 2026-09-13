@@ -345,7 +345,54 @@ describe("row context menu", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["Open in split", "Mark unread", "Pin", "Archive", "Delete"]);
+    ).toEqual([
+      "Open in split",
+      "Mark unread",
+      "Pin",
+      "Settle",
+      "Archive",
+      "Delete",
+    ]);
+  });
+
+  it("settles a parkable thread from its context menu", async () => {
+    let settled: string | null = null;
+    renderSlot(inbox, listProps, {
+      sidebarThreads: {
+        status: "ready",
+        threads: [thread({ id: "thr_menu_settle", title: "Settle me" })],
+        projects: [{ id: "proj_1", name: "bb", isPersonal: false }],
+      },
+      rpc: {
+        listLifecycle: () => ({ rows: [] }),
+        settle: (input) => {
+          settled = (input as { threadId: string }).threadId;
+          return { ok: true };
+        },
+      },
+    });
+
+    fireEvent.contextMenu(await screen.findByText("Settle me"));
+    const menu = await screen.findByRole("menu", { name: "Thread actions" });
+    fireEvent.click(within(menu).getByText("Settle"));
+
+    await waitFor(() => expect(settled).toBe("thr_menu_settle"));
+  });
+
+  it("keeps Archive available without offering Settle while a thread works", async () => {
+    render([
+      thread({
+        id: "thr_menu_busy",
+        title: "Still working",
+        indicator: "runtime",
+      }),
+    ]);
+
+    fireEvent.contextMenu(await screen.findByText("Still working"));
+    const menu = await screen.findByRole("menu", { name: "Thread actions" });
+
+    expect(within(menu).queryByText("Settle")).toBeNull();
+    expect(within(menu).getByText("Archive")).toBeDefined();
   });
 
   it("routes deletion through the host's confirmation", async () => {
